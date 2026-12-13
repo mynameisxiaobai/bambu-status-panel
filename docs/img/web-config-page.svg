@@ -1,0 +1,53 @@
+<svg width="100%" viewBox="0 0 460 820" xmlns="http://www.w3.org/2000/svg" font-family="ui-sans-serif, system-ui, sans-serif" role="img">
+<title>手机上的配网页面效果图</title>
+<desc>深色配置页面，含地址栏、WiFi 选择与密码、打印机 IP 序列号访问码三项输入、测试连接与保存并重启两个按钮。</desc>
+
+<rect x="10" y="10" width="440" height="800" rx="16" fill="#0B0E12" stroke="#2A3038" stroke-width="1.5"/>
+
+<circle cx="36" cy="39" r="4" fill="#22D07A"/>
+<text x="46" y="43" font-size="11" fill="#8A94A6">在线</text>
+<rect x="120" y="26" width="220" height="26" rx="13" fill="#22272E"/>
+<text x="230" y="44" font-size="12" fill="#B8C2D0" text-anchor="middle">192.168.4.1</text>
+
+<text x="30" y="92" font-size="19" fill="#F2F5F9">配置 X2D 显示屏</text>
+<text x="30" y="114" font-size="11" fill="#8A94A6">共 5 项，填完点「测试连接」，通过了再保存</text>
+
+<rect x="24" y="130" width="412" height="214" rx="12" fill="#151A21"/>
+<text x="40" y="158" font-size="12" fill="#8A94A6">① 家里的 WiFi</text>
+<rect x="336" y="142" width="84" height="28" rx="7" fill="#1D232B" stroke="#2A323D"/>
+<text x="378" y="161" font-size="11" fill="#B8C2D0" text-anchor="middle">扫描附近</text>
+
+<rect x="40" y="170" width="380" height="44" rx="8" fill="#0F141A" stroke="#2A323D"/>
+<text x="54" y="198" font-size="14" fill="#F2F5F9">MyHome_2.4G</text>
+<text x="404" y="198" font-size="12" fill="#8A94A6" text-anchor="middle">▾</text>
+
+<text x="40" y="238" font-size="11" fill="#8A94A6">WiFi 密码</text>
+<rect x="40" y="248" width="380" height="44" rx="8" fill="#0F141A" stroke="#2A323D"/>
+<text x="54" y="276" font-size="14" fill="#F2F5F9">••••••••</text>
+
+<text x="40" y="322" font-size="11" fill="#FFB454">只列 2.4G 网络，5G 的名字不会出现在列表里</text>
+
+<rect x="24" y="360" width="412" height="282" rx="12" fill="#151A21"/>
+<text x="40" y="388" font-size="12" fill="#8A94A6">② 打印机（拓竹 X2D）</text>
+
+<text x="40" y="414" font-size="11" fill="#8A94A6">局域网 IP</text>
+<rect x="40" y="424" width="380" height="42" rx="8" fill="#0F141A" stroke="#2A323D"/>
+<text x="54" y="451" font-size="14" fill="#F2F5F9">192.168.1.42</text>
+
+<text x="40" y="490" font-size="11" fill="#8A94A6">序列号</text>
+<rect x="40" y="500" width="380" height="42" rx="8" fill="#0F141A" stroke="#2A323D"/>
+<text x="54" y="527" font-size="14" fill="#F2F5F9">01P00A123456789</text>
+
+<text x="40" y="566" font-size="11" fill="#8A94A6">访问码（8 位，打印机 设置 → 网络 里）</text>
+<rect x="40" y="576" width="380" height="42" rx="8" fill="#0F141A" stroke="#2A323D"/>
+<text x="54" y="603" font-size="14" fill="#F2F5F9">12345678</text>
+
+<rect x="40" y="660" width="180" height="46" rx="10" fill="#0F141A" stroke="#4A9EFF" stroke-width="1.5"/>
+<text x="130" y="688" font-size="14" fill="#6FB4FF" text-anchor="middle">测试连接</text>
+<rect x="236" y="660" width="184" height="46" rx="10" fill="#22D07A"/>
+<text x="328" y="688" font-size="14" fill="#06251A" text-anchor="middle">保存并重启</text>
+
+<text x="40" y="730" font-size="11" fill="#22D07A">✓ 已连接 192.168.1.42:8883 · 打印机在线</text>
+<text x="40" y="758" font-size="11" fill="#6B7585">保存后热点自动关闭，屏幕会重启。</text>
+<text x="40" y="778" font-size="11" fill="#6B7585">想重新配网：长按屏幕顶部 2 秒。</text>
+</svg>

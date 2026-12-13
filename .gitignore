@@ -1,0 +1,23 @@
+# PlatformIO 构建产物
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# 本机 IDE 配置（含绝对路径）
+.vscode/
+compile_commands.json
+
+# 隐私数据：原始 MQTT 报文带真实 SN / rtsp_url
+dump/
+
+# 调试临时数据：日志、CSV、截图、临时脚本
+.tmp/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# 系统文件
+.DS_Store
+Thumbs.db

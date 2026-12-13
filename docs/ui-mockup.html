@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>X2D 监控屏 · 界面效果图 v2</title>
+<style>
+  :root{
+    --bg:#080a0e; --panel:#12161d; --line:#232a34; --fg:#e8edf5;
+    --dim:#8a94a6; --green:#22d07a; --blue:#6fb4ff; --orange:#ffb454;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:34px 20px 70px; color:var(--fg);
+    background:radial-gradient(1100px 560px at 50% -12%, #17212d, #06080b 62%);
+    font:14px/1.65 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  }
+  .wrap{max-width:700px;margin:0 auto}
+  h1{font-size:19px;letter-spacing:.5px;margin:0 0 4px;font-weight:600}
+  h1 span{color:var(--dim);font-size:13px;font-weight:400;margin-left:8px}
+  .sub{color:var(--dim);font-size:13px;margin:0 0 22px}
+
+  .bezel{
+    padding:10px;border-radius:14px;background:linear-gradient(180deg,#1a1f27,#0e1116);
+    border:1px solid #2b333f;box-shadow:0 24px 60px -24px #000, inset 0 1px 0 #3a4351;
+    width:660px;max-width:100%;margin:0 auto;
+  }
+  canvas{display:block;width:100%;height:auto;border-radius:6px;background:#0B0E12}
+
+  .tabs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin:20px 0 6px}
+  .tabs button{
+    padding:7px 14px;border-radius:8px;cursor:pointer;font:13px/1 "Microsoft YaHei",sans-serif;
+    background:#151a21;color:#98a3b5;border:1px solid #262d37;transition:.15s;
+  }
+  .tabs button:hover{border-color:#3a4554;color:#cfd7e4}
+  .tabs button.on{background:#1d2a22;color:#7ee2ab;border-color:#2f6b4b}
+  .tabs .sep{width:1px;height:24px;background:#2b333f;margin:0 6px}
+  .tabs button.page{background:#131a23;color:#9ab8dd;border-color:#2b3f55}
+  .tabs button.page:hover{border-color:#3f6180;color:#cfe6ff}
+  .tabs button.page.on{background:#152433;color:#8ec7ff;border-color:#2f6b8b}
+
+  .legend{display:flex;gap:14px;justify-content:center;margin:8px 0 26px;color:var(--dim);font-size:12px}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:1px}
+  .hint{text-align:center;color:#6f7a8c;font-size:12px;margin:0 0 6px}
+
+  table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #1b222b;vertical-align:top}
+  th{color:var(--dim);font-weight:500;font-size:12px;letter-spacing:.4px}
+  td.k{color:#cfd7e4;width:110px}
+  td b{color:#7ee2ab;font-weight:600}
+  td s{color:#6a7484}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:34px}
+  @media(max-width:640px){.grid2{grid-template-columns:1fr}}
+  h2{font-size:13px;color:var(--dim);font-weight:500;letter-spacing:1px;margin:0 0 6px;text-transform:uppercase}
+  pre{margin:0;padding:12px 14px;background:#0d1117;border:1px solid #1b222b;border-radius:8px;
+      font:12px/1.75 ui-monospace,Consolas,monospace;color:#9fb0c6;overflow:auto}
+  pre b{color:#7ee2ab;font-weight:400}
+  code{font:12px ui-monospace,Consolas,monospace;color:#9fb0c6;background:#0d1117;
+       padding:1px 4px;border-radius:3px;border:1px solid #1b222b}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>拓竹 X2D 监控屏 · 界面效果图<span>v2 · 320×240 实像素</span></h1>
+  <p class="sub">主状态页七种状态 + 耗材页（AMS）。剩余时间放大到 48px、右栏铺满；耗材页 8 槽网格。屏幕里可以直接点，路径和真机一致。</p>
+
+  <div class="bezel"><canvas id="scr" width="960" height="720"></canvas></div>
+  <p class="hint">屏幕上点底部第三个按钮「耗材」即可进入 AMS 页；在 AMS 页点任意位置返回。</p>
+
+  <div class="tabs" id="tabs"></div>
+  <div class="legend">
+    <span><i style="background:#22d07a"></i>打印中</span>
+    <span><i style="background:#6fb4ff"></i>暂停</span>
+    <span><i style="background:#ffb454"></i>异常</span>
+    <span><i style="background:#ff7b7b"></i>失败</span>
+  </div>
+
+  <h2>这一版改了什么</h2>
+  <table>
+    <tr><th>区域</th><th>改法</th></tr>
+    <tr><td class="k">剩余时间</td><td>26px → <b>48px</b>（TFT 内置 Font6），改成 <code>1:12</code> 时:分格式，占据右侧上半区</td></tr>
+    <tr><td class="k">右侧空白</td><td>补一条 <b>200×6 的横向进度条</b>，与大数字同宽；下面「已用 36m」用 26px 数字、「120/176 层」右对齐，把 208px 宽度用满</td></tr>
+    <tr><td class="k">层数</td><td>原来挤在文件名行右侧，现在下移到主区右栏；文件名行右侧改放<b>当前耗材</b>（色块 + 类型）</td></tr>
+    <tr><td class="k">暂停原因</td><td>原来占主区底部一行，现在<b>拼到状态栏状态词后面</b>：「● 机器自停 · 缺料，检查 AMS」，主区腾出整行给时间</td></tr>
+    <tr><td class="k">环心</td><td>保持百分比（26px），暂停/完成/失败时换成 2 字词或对勾/叉</td></tr>
+    <tr><td class="k">温度条</td><td>不动，仍是 4×72 两行，颜色表达目标温度（橙=升温中 / 白=到温 / 灰=待机）</td></tr>
+  </table>
+
+  <div class="grid2">
+    <div>
+      <h2>新布局坐标</h2>
+      <pre>状态栏    y   0–22   圆点·状态·原因·信号
+任务行    y  24–50   文件名 16px｜右：耗材
+主区      y  52–164
+  环      cx57 cy108  r45 / ir35
+  右栏    x 112–312  （宽 200）
+    标签   y  58     剩余 / 用时
+    大数   y  76     48px
+    进度条 y 126     200×6
+    已用   y 136     26px  ｜ 层数 16px 右对齐
+温度条    y 166–202  4×72 gap6
+按钮行    y 208–238  3×96 gap8</pre>
+    </div>
+    <div>
+      <h2>时间格式</h2>
+      <pre>剩余 &gt; 60min  →  1:12
+剩余 &lt; 60min  →  0:48
+无数据        →  --
+完成页        →  用时 1:32
+字号           48px 数字
+                16px 单位/标签</pre>
+    </div>
+  </div>
+
+  <h2 style="margin-top:36px">耗材页（AMS）· 8 槽网格</h2>
+  <table>
+    <tr><th>元素</th><th>规格（与固件 <code>ui.cpp::renderAms</code> 逐像素对齐）</th></tr>
+    <tr><td class="k">卡片</td><td><b>74×84 圆角 8</b>，间距 4，起点 (6,28)，2 行 × 4 列共 8 槽；卡片底 <code>C_CARD</code></td></tr>
+    <tr><td class="k">槽位序号</td><td>左上角 <code>1</code>–<code>8</code>，TFT Font1（8px 高），<code>C_DIM</code></td></tr>
+    <tr><td class="k">料卷色块</td><td><b>62×26 圆角 6</b>，描 1px <code>C_LINE</code> —— 黑料和白料在深色底上也能看出边界</td></tr>
+    <tr><td class="k">类型 / 余量</td><td>16px 两行：<code>PLA</code> 用 <code>C_FG</code>，<code>92%</code> 用 <code>C_DIM</code>（余量不该比类型更抢眼）</td></tr>
+    <tr><td class="k">空格位</td><td>卡片中央一个「空」字，不画色块、不画百分比</td></tr>
+    <tr><td class="k">退出</td><td>y=208 分隔线 + y=222 居中「点击任意处返回」，触摸任意位置回主状态页</td></tr>
+  </table>
+
+  <p class="hint" style="text-align:left;margin-top:16px;line-height:1.9">
+    <b style="color:#cfd7e4">关于「关掉耗材页后重叠」</b>：卡片底色 <code>#151A21</code> 比背景 <code>#0B0E12</code> 亮，
+    而主状态页是「每个分区用自己的底色盖自己」，卡片边角落在这几个分区之间的缝隙里（y=22–24、50–52、202–208、238–240），
+    没人画就会留下痕迹。所以进页和退页都要整屏清一次：<code>renderAms()</code> 自己 <code>fillScreen</code>，
+    回主状态页则由 <code>ui::pageSwitch()</code> 标记触发一次整屏重绘。清底发生在离屏画布上，屏幕看不到中间帧，不会闪。
+  </p>
+</div>
+
+<script>
+const CW = 320, CH = 240, Z = 3;
+const cv = document.getElementById('scr');
+const ctx = cv.getContext('2d');
+ctx.scale(Z, Z);
+
+const C = {
+  bg:'#0B0E12', card:'#151A21', line:'#262D37', fg:'#F2F5F9', dim:'#8A94A6',
+  green:'#22D07A', blue:'#6FB4FF', red:'#FF7B7B', orange:'#FFB454', dgreen:'#1E9E5E', track:'#333C4A'
+};
+const CN = '16px "Microsoft YaHei","PingFang SC",sans-serif';
+
+// ---------- 基础绘制 ----------
+function rect(x,y,w,h,c){ ctx.fillStyle=c; ctx.fillRect(x,y,w,h); }
+function rrect(x,y,w,h,r,c,stroke){
+  ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(x,y,w,h,r); else ctx.rect(x,y,w,h);
+  if(stroke){ ctx.strokeStyle=c; ctx.lineWidth=1; ctx.stroke(); }
+  else { ctx.fillStyle=c; ctx.fill(); }
+}
+function text(s,x,y,c,font){
+  ctx.font = font || CN; ctx.fillStyle = c; ctx.textBaseline='top'; ctx.textAlign='left';
+  ctx.fillText(s,x,y);
+}
+function textR(s,rx,y,c,font){
+  ctx.font = font || CN; ctx.fillStyle = c; ctx.textBaseline='top'; ctx.textAlign='right';
+  ctx.fillText(s,rx,y); ctx.textAlign='left';
+}
+function textC(s,cx,cy,c,font){
+  ctx.font = font || CN; ctx.fillStyle = c; ctx.textBaseline='middle'; ctx.textAlign='center';
+  ctx.fillText(s,cx,cy); ctx.textAlign='left'; ctx.textBaseline='top';
+}
+function circle(x,y,r,c){ ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fillStyle=c; ctx.fill(); }
+function line(x1,y1,x2,y2,c,w){ ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.strokeStyle=c; ctx.lineWidth=w||1; ctx.stroke(); }
+
+// 大时间：模拟 TFT_eSPI Font6（48px 高，数字宽 27，冒号窄）
+function bigTime(x,y,str,col){
+  ctx.font = '48px Arial, Helvetica, sans-serif';
+  ctx.fillStyle = col; ctx.textBaseline='top'; ctx.textAlign='left';
+  let cx = x;
+  for(const ch of str){
+    ctx.fillText(ch,cx,y);
+    cx += (ch===':'||ch==='.'||ch==='-') ? 20 : 34;
+  }
+}
+// 居中版：固件里是按 200px 内容宽居中，不是左对齐
+function bigTimeC(cx,y,str,col){
+  let w = 0;
+  for(const ch of str) w += (ch===':'||ch==='.'||ch==='-') ? 20 : 34;
+  bigTime(cx - w/2, y, str, col);
+}
+
+// ---------- 分区 ----------
+function drawStatus(s){
+  rect(0,0,320,22,C.card);
+  const col = s.col;
+  circle(12,11,4,col);
+  let x = 22;
+  text(s.word, x, 3, s.online ? C.fg : C.dim);
+  x += s.word.length * 16;
+  if(s.note){
+    text(' · ', x, 3, C.dim); x += 22;
+    text(s.note, x, 3, col);
+  }
+  // 信号格
+  for(let i=0;i<4;i++){
+    const h = 4 + i*3, bx = 320-26 + i*5;
+    rect(bx, 18-h, 3, h, (s.online && i<s.wifi) ? C.green : C.line);
+  }
+}
+
+function drawFileRow(s){
+  rect(0,24,320,26,C.bg);
+  const job = s.phase !== 'idle';
+  const name = job ? s.file : '无进行中的任务';
+  text(name, 8, 29, job ? C.fg : C.dim);
+  if(job && s.mat){
+    // 耗材：色块 + 类型，右对齐
+    const tw = s.mat.name.length * 8;
+    textR(s.mat.name, 312, 29, C.dim);
+    rrect(312 - tw - 14, 32, 9, 9, 2, s.mat.color);
+  }
+}
+
+function drawRing(s){
+  const cx=57, cy=108, r=49, ir=40;
+  // 轨道
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.arc(cx,cy,ir,0,Math.PI*2,true);
+  ctx.fillStyle = C.track; ctx.fill();
+  // 进度弧（12 点起，顺时针）
+  if(s.pct > 0){
+    const a0 = -Math.PI/2, a1 = a0 + Math.PI*2*Math.min(s.pct,100)/100;
+    ctx.beginPath(); ctx.arc(cx,cy,r,a0,a1,false); ctx.arc(cx,cy,ir,a1,a0,true);
+    ctx.closePath(); ctx.fillStyle = s.col; ctx.fill();
+  }
+  circle(cx,cy,ir-2,C.bg);
+
+  if(s.phase === 'finish'){
+    ctx.strokeStyle = s.col; ctx.lineWidth = 4; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(cx-14,cy+1); ctx.lineTo(cx-4,cy+12); ctx.lineTo(cx+16,cy-13); ctx.stroke();
+  } else if(s.phase === 'failed'){
+    ctx.strokeStyle = s.col; ctx.lineWidth = 4; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(cx-13,cy-13); ctx.lineTo(cx+13,cy+13);
+    ctx.moveTo(cx-13,cy+13); ctx.lineTo(cx+13,cy-13); ctx.stroke();
+  } else if(s.phase === 'running' || s.phase === 'prepare'){
+    // 48px 数字独占环心，不再挂 %
+    textC(String(s.pct), cx, cy, C.fg, '48px Arial, sans-serif');
+  } else {
+    textC(s.wordShort || s.word.slice(0,2), cx, cy, C.dim);
+  }
+
+  // 进度末端白色游标
+  if(s.pct > 0){
+    const th = (180 - Math.min(s.pct,100)*3.6) * Math.PI/180;
+    const rr = (r+ir)/2;
+    circle(cx + Math.sin(th)*rr, cy + Math.cos(th)*rr, 3, C.fg);
+  }
+}
+
+function drawRight(s){
+  const X = 112;
+  // 标签
+  text(s.rightLabel, X, 56, C.dim);
+  // 大数字（按 200px 内容宽居中）
+  bigTimeC(X + 100, 72, s.big, s.phase==='idle' ? C.dim : C.fg);
+  // 进度条：8px 高 + 亮轨道
+  rect(X, 124, 200, 8, C.track);
+  if(s.pct > 0) rect(X, 124, Math.max(5, 200*s.pct/100), 8, s.col);
+  // 小字行：已用（26px 数字）+ 层数（16px，右对齐）
+  if(s.phase === 'finish'){
+    text('层数', X, 141, C.dim);
+    textR(s.layer + '/' + s.layers, 312, 138, C.fg, '26px Arial, sans-serif');
+  } else if(s.phase === 'idle'){
+    text('等待新任务', X, 140, C.dim);
+  } else {
+    text('已用', X, 141, C.dim);
+    text(s.elapsedText, X + 40, 135, C.fg, '26px Arial, sans-serif');
+    textR(s.layer + '/' + s.layers + ' 层', 312, 141, C.fg);
+  }
+}
+
+function drawTemps(s){
+  const w=72, g=6, x0=8, y=166, h=36;
+  const items = [
+    ['喷1', s.noz[0], s.nozTgt[0]],
+    ['喷2', s.noz[1], s.nozTgt[1]],
+    ['热床', s.bed, s.bedTgt],
+    ['腔温', s.ch, null]
+  ];
+  items.forEach((it,i)=>{
+    const x = x0 + i*(w+g);
+    rrect(x,y,w,h,8,C.card);
+    text(it[0], x+6, y+2, C.dim);
+    let vc = C.fg, val = it[1];
+    if(it[2] === null){ if(val<0) vc = C.dim; }
+    else if(it[2] < 26) vc = C.dim;
+    else if(it[1] < it[2]-3) vc = C.orange;
+    if(val < 0) text('--', x+6, y+17, C.dim);
+    else text(String(Math.round(val)), x+6, y+17, vc);
+  });
+}
+
+function drawButtons(s){
+  const y=208,h=30,w=96,x0=8,g=8;
+  rect(0,y,320,h,C.bg);
+  const put=(slot,label,col)=>{
+    const x = x0 + slot*(w+g);
+    rrect(x,y,w,h,8,C.card);
+    ctx.strokeStyle=col; ctx.lineWidth=1;
+    rrect(x,y,w,h,8,col,true); rrect(x+1,y+1,w-2,h-2,7,col,true);
+    textC(label, x+w/2, y+h/2, col);
+  };
+  if(s.phase==='running'){ put(0,'暂停',C.blue); put(1,'停止',C.red); put(2,'耗材',C.dim); }
+  else if(s.phase==='pause'){ put(0,'继续',C.green); put(1,'停止',C.red); put(2,'耗材',C.dim); }
+  else if(s.phase==='prepare'){ put(1,'停止',C.red); put(2,'耗材',C.dim); }
+  else if(s.phase==='failed'){ put(0,'详情',C.orange); put(1,'清除',C.dim); }
+  else if(s.phase==='idle'){ put(2,'耗材',C.dim); }
+}
+
+function drawBottomLine(s){
+  const y=208,h=30;
+  const col = s.phase==='failed' ? C.red : C.green;
+  rrect(8,y,304,h,8,C.card);
+  circle(22,y+15,4,col);
+  const msg = s.phase==='failed' ? '失败 · ' + (s.err||'点详情查看') : '打印完成 · 可取出模型';
+  text(msg, 34, y+8, col);
+}
+
+function render(s){
+  rect(0,0,320,240,C.bg);
+  drawStatus(s);
+  drawFileRow(s);
+  drawRing(s);
+  drawRight(s);
+  drawTemps(s);
+  if(s.phase==='finish' || s.phase==='failed') drawBottomLine(s); else drawButtons(s);
+}
+
+// ---------- 耗材页（AMS）----------
+// 8 个槽位固定 2 行 × 4 列：cw=74 ch=84 gap=4，起点 (6,28)
+// 与固件 ui.cpp::renderAms 完全对齐，改这里记得同步过去
+const AMS = [
+  {present:true, type:'PLA',  color:'#F2A03D', remain:92},   // 与主状态页当前耗材对应
+  {present:true, type:'PLA',  color:'#E8EDF5', remain:78},
+  {present:true, type:'PETG', color:'#D9433F', remain:45},
+  {present:true, type:'ABS',  color:'#3E6FD9', remain:12},
+  {present:true, type:'PLA',  color:'#7A8494', remain:88},
+  {present:false}, {present:false}, {present:false}
+];
+
+function renderAms(){
+  // 进页先整屏清底：不清的话主状态页的环、温度条会从卡片缝里露出来
+  rect(0,0,320,240,C.bg);
+
+  // 状态栏：左圆点 + 标题「AMS」，右信号格
+  rect(0,0,320,22,C.card);
+  circle(12,11,4,C.green);
+  text('AMS', 22, 3, C.fg);
+  for(let i=0;i<4;i++){
+    const h = 4 + i*3, bx = 320-26 + i*5;
+    rect(bx, 18-h, 3, h, C.green);
+  }
+
+  const cw = 74, ch = 84, gap = 4;
+  AMS.forEach((slot, i)=>{
+    const col = i % 4, row = (i / 4) | 0;
+    const x = 6 + col * (cw + gap);
+    const y = 28 + row * (ch + gap);
+
+    rrect(x, y, cw, ch, 8, C.card);
+
+    // 槽位序号：固件用 TFT Font1（8px 高）
+    text(String(i+1), x+6, y+5, C.dim, '8px ui-monospace,Consolas,monospace');
+
+    if(!slot.present){
+      textC('空', x + cw/2, y + ch/2, C.dim);
+      return;
+    }
+
+    // 料卷色块 62×26 圆角 6，描 1px 边框（浅色/深色料都能看出边界）
+    rrect(x+6, y+18, cw-12, 26, 6, slot.color);
+    rrect(x+6, y+18, cw-12, 26, 6, C.line, true);
+
+    text(slot.type, x+6, y+48, C.fg);                 // 16px
+    text(slot.remain + '%', x+6, y+66, C.dim);        // 16px，余量不抢视线
+  });
+
+  // 底部：分隔线 + 提示（点任意处返回主状态页）
+  line(0, 208, 320, 208, C.line, 1);
+  textC('点击任意处返回', 160, 222, C.dim);
+}
+
+function dur(m){
+  if(m<=0) return '--';
+  return m>=60 ? (Math.floor(m/60) + ':' + String(m%60).padStart(2,'0')) : ('0:' + String(m).padStart(2,'0'));
+}
+
+// ---------- 七种状态 ----------
+const STATES = {
+  running:{
+    phase:'running', word:'打印中', col:C.green, online:true, wifi:4, note:'',
+    file:'TEST10CORRECT.3mf', mat:{name:'PLA',color:'#F2A03D'},
+    pct:68, remain:72, elapsed:36, layer:120, layers:176,
+    noz:[219,76], nozTgt:[220,25], bed:60, bedTgt:60, ch:34
+  },
+  prepare:{
+    phase:'prepare', word:'预热中', col:C.dgreen, online:true, wifi:4, note:'加热中',
+    file:'TEST10CORRECT.3mf', mat:{name:'PLA',color:'#F2A03D'},
+    pct:62, remain:0, elapsed:0, layer:0, layers:176,
+    noz:[180,45], nozTgt:[220,25], bed:55, bedTgt:60, ch:34
+  },
+  pause:{
+    phase:'pause', word:'已暂停', wordShort:'暂停', col:C.blue, online:true, wifi:3, note:'由你暂停',
+    file:'TEST10CORRECT.3mf', mat:{name:'PLA',color:'#F2A03D'},
+    pct:68, remain:72, elapsed:36, layer:120, layers:176,
+    noz:[219,76], nozTgt:[220,25], bed:60, bedTgt:60, ch:34
+  },
+  machine:{
+    phase:'pause', word:'机器自停', wordShort:'自停', col:C.orange, online:true, wifi:3, note:'缺料 · 检查 AMS',
+    file:'TEST10CORRECT.3mf', mat:{name:'PLA',color:'#F2A03D'},
+    pct:64, remain:80, elapsed:34, layer:112, layers:176,
+    noz:[219,76], nozTgt:[220,25], bed:60, bedTgt:60, ch:34
+  },
+  finish:{
+    phase:'finish', word:'已完成', col:C.green, online:true, wifi:4, note:'',
+    file:'TEST10CORRECT.3mf', mat:{name:'PLA',color:'#F2A03D'},
+    pct:100, remain:0, elapsed:92, layer:176, layers:176,
+    noz:[39,34], nozTgt:[25,25], bed:36, bedTgt:0, ch:31
+  },
+  failed:{
+    phase:'failed', word:'打印失败', col:C.red, online:true, wifi:3, note:'',
+    file:'TEST10CORRECT.3mf', mat:{name:'PLA',color:'#F2A03D'},
+    pct:61, remain:0, elapsed:41, layer:107, layers:176,
+    noz:[42,30], nozTgt:[25,25], bed:44, bedTgt:0, ch:33, err:'0300-8010 热端异常'
+  },
+  idle:{
+    phase:'idle', word:'空闲', col:C.dim, online:true, wifi:4, note:'',
+    file:'', mat:null,
+    pct:0, remain:0, elapsed:0, layer:0, layers:0,
+    noz:[27,27], nozTgt:[25,25], bed:26, bedTgt:0, ch:26
+  }
+};
+// 温度条单位修正
+STATES.prepare.bed = 55;
+STATES.finish.bedTgt = 0;
+
+// 计算派生字段
+for(const k in STATES){
+  const s = STATES[k];
+  s.rightLabel = s.phase==='finish' ? '用时' : '剩余';
+  s.big = s.phase==='finish' ? dur(s.elapsed) : dur(s.remain);
+  s.elapsedText = s.elapsed>0 ? (s.elapsed>=60 ? Math.floor(s.elapsed/60)+'h'+String(s.elapsed%60).padStart(2,'0')+'m' : s.elapsed+'m') : '0m';
+}
+
+// ---------- 切换 ----------
+const tabs = document.getElementById('tabs');
+
+function setActive(el){
+  [...tabs.children].forEach(x=>{
+    if(x.tagName !== 'BUTTON') return;
+    x.className = x.dataset.page === '1' ? 'page' : '';
+  });
+  el.className = (el.dataset.page === '1' ? 'page' : '') + ' on';
+}
+
+const btnByState = new Map();   // 状态对象 → 对应标签按钮，返回主页面时恢复高亮
+let curPage  = 'main';
+let curState = null;
+
+function showMain(s){
+  curPage = 'main';
+  curState = s;
+  render(s);
+  const b = btnByState.get(s);
+  if(b) setActive(b);
+}
+function showAms(){
+  curPage = 'ams';
+  renderAms();
+  setActive(amsBtn);
+}
+
+const order = [
+  ['running','打印中 68%'], ['prepare','预热'], ['pause','用户暂停'],
+  ['machine','机器自停'], ['finish','完成'], ['failed','失败'], ['idle','空闲']
+];
+order.forEach(([k,label],i)=>{
+  const b = document.createElement('button');
+  b.textContent = label;
+  if(i===0) b.className='on';
+  btnByState.set(STATES[k], b);
+  b.onclick = ()=>{ setActive(b); showMain(STATES[k]); };
+  tabs.appendChild(b);
+});
+
+const sep = document.createElement('span');
+sep.className = 'sep';
+tabs.appendChild(sep);
+
+const amsBtn = document.createElement('button');
+amsBtn.textContent = '耗材页 AMS';
+amsBtn.dataset.page = '1';
+amsBtn.className = 'page';
+amsBtn.onclick = showAms;
+tabs.appendChild(amsBtn);
+
+// 屏幕内点击：主状态页点底部「耗材」按钮进 AMS 页；AMS 页点任意处返回。
+// 这就是板上真实的交互路径，也顺便演示「返回后不重叠」。
+cv.style.cursor = 'pointer';
+cv.onclick = (e)=>{
+  const r = cv.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width  * CW;
+  const y = (e.clientY - r.top ) / r.height * CH;
+
+  if(curPage === 'ams'){
+    showMain(curState);
+    return;
+  }
+  // 只有非完成/失败态才有第 3 格「耗材」按钮
+  const hasAmsBtn = curState && curState.phase !== 'finish' && curState.phase !== 'failed';
+  if(hasAmsBtn && x >= 208 && x <= 304 && y >= 208 && y <= 238){
+    showAms();
+  }
+};
+
+showMain(STATES.running);
+</script>
+</body>
+</html>

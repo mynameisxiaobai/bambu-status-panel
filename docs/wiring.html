@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>X2D-Screen 接线对照表</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --surface:#ffffff; --ink:#1b2230; --muted:#667085;
+    --line:#e4e7ec; --accent:#2f6fed; --accent-soft:#eaf1ff;
+    --ok:#12a06a; --ok-soft:#e7f7f0; --warn:#e0912a; --warn-soft:#fff5e6;
+    --danger:#d64545; --danger-soft:#fdecec; --violet:#7a5cd6; --violet-soft:#f0ebff;
+    --shadow:0 1px 2px rgba(16,24,40,.04),0 4px 16px rgba(16,24,40,.05);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 64px}
+
+  header h1{font-size:26px;font-weight:650;margin:0 0 6px;letter-spacing:-.4px}
+  header p{margin:0;color:var(--muted);font-size:14px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .chip{background:var(--surface);border:1px solid var(--line);border-radius:999px;
+    padding:5px 12px;font-size:12.5px;color:var(--muted)}
+  .chip b{color:var(--ink);font-weight:600}
+
+  .toolbar{position:sticky;top:0;z-index:10;display:flex;flex-wrap:wrap;gap:10px;
+    align-items:center;background:rgba(246,247,249,.92);backdrop-filter:blur(8px);
+    padding:14px 0;margin-top:22px;border-bottom:1px solid var(--line)}
+  .btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);
+    border-radius:9px;padding:8px 14px;font-size:13px;cursor:pointer;transition:.15s}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{filter:brightness(.94);color:#fff}
+  .progress{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+  .bar{width:150px;height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--ok);border-radius:99px;transition:width .3s}
+  .count{font-variant-numeric:tabular-nums;font-weight:600;color:var(--ink);min-width:52px;text-align:right}
+
+  .notice{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}
+  .note{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    padding:15px 16px;box-shadow:var(--shadow)}
+  .note h3{font-size:13.5px;margin:0 0 6px;font-weight:600;display:flex;align-items:center;gap:7px}
+  .note p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.65}
+  .dot{width:8px;height:8px;border-radius:50%;flex:none}
+  .n-blue .dot{background:var(--accent)} .n-amber .dot{background:var(--warn)}
+  .n-red .dot{background:var(--danger)} .n-violet .dot{background:var(--violet)}
+  .note b{font-weight:600}
+
+  .bus{margin:0 0 22px;background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);padding:18px 20px;box-shadow:var(--shadow)}
+  .bus h2{font-size:15px;margin:0 0 12px;font-weight:600}
+  .bus svg{width:100%;height:auto;max-width:660px;display:block}
+  .bus .legend{font-size:12px;color:var(--muted);margin-top:8px}
+
+  .section-title{font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.4px;
+    margin:26px 0 10px;display:flex;align-items:center;gap:8px}
+  .section-title:after{content:"";flex:1;height:1px;background:var(--line)}
+
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .pin{display:grid;grid-template-columns:38px 1fr auto 28px;align-items:center;gap:12px;
+    background:var(--surface);border:1px solid var(--line);border-radius:12px;
+    padding:13px 15px;cursor:pointer;user-select:none;transition:.16s;position:relative}
+  .pin:hover{border-color:#b9c6db;transform:translateY(-1px);box-shadow:var(--shadow)}
+  .pin .no{font-size:12px;color:#98a2b3;font-variant-numeric:tabular-nums;text-align:center;
+    border-right:1px solid var(--line);padding-right:8px}
+  .pin .nm{font-size:14.5px;font-weight:600;line-height:1.25}
+  .pin .ds{font-size:11.5px;color:var(--muted);margin-top:2px}
+  .pin .to{display:flex;align-items:center;gap:7px}
+  .pin .wire{width:26px;height:2px;background:var(--line);border-radius:2px}
+  .pin .gpio{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13.5px;
+    font-weight:600;background:var(--accent-soft);color:var(--accent);
+    border-radius:7px;padding:4px 9px;white-space:nowrap}
+  .pin .ck{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--line);
+    display:grid;place-items:center;color:#fff;font-size:12px;transition:.16s}
+  .pin.done{background:var(--ok-soft);border-color:#a9dfc9}
+  .pin.done .gpio{background:#fff;color:var(--ok)}
+  .pin.done .ck{background:var(--ok);border-color:var(--ok)}
+  .pin.done .no{color:transparent;position:relative}
+  .pin.done .no:after{content:"✓";position:absolute;left:0;right:8px;color:var(--ok);font-size:15px}
+  .pin.done .ds{color:#3f7f65}
+  .pin.tag-power .gpio{background:#fff0ed;color:#d6552e}
+  .pin.tag-gnd .gpio{background:#f2f3f5;color:#475467}
+  .pin.tag-touch .gpio{background:var(--violet-soft);color:var(--violet)}
+  .pin.tag-none .gpio{background:#f2f3f5;color:#98a2b3}
+  .pin.tag-warn .gpio{background:var(--danger-soft);color:var(--danger)}
+  .pin.hide{display:none}
+
+  /* 并联配对徽章：同色同号的两根针脚接同一个 GPIO */
+  .pin .lnk{display:inline-flex;align-items:center;gap:2px;font-size:10.5px;font-weight:700;
+    padding:1px 7px;border-radius:999px;margin-left:7px;vertical-align:2px;
+    white-space:nowrap;border:1px solid transparent}
+  .lnk-1{background:#fff2e0;color:#b45309;border-color:#f5d9ab}
+  .lnk-2{background:#eaf1ff;color:#2156c9;border-color:#c9dcff}
+  .lnk-3{background:#f0ebff;color:#6d3fcf;border-color:#d9ccff}
+  .pin.done .lnk{filter:saturate(.75);opacity:.8}
+  /* 并联速查条（针脚网格顶部） */
+  .link-guide{background:var(--surface);border:1px solid #dcd6f5;border-radius:12px;
+    padding:12px 16px;margin:0 0 14px;font-size:12.5px;color:var(--muted);line-height:1.9}
+  .link-guide b{color:var(--ink)}
+  .link-guide .lg-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:7px}
+  .lg{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:8px;
+    font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+  .lg-1{background:#fff2e0;color:#b45309}
+  .lg-2{background:#eaf1ff;color:#2156c9}
+  .lg-3{background:#f0ebff;color:#6d3fcf}
+
+  .l12{margin-top:30px;background:var(--surface);border:1px solid var(--line);
+    border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+  .l12 summary{cursor:pointer;padding:17px 20px;font-weight:600;font-size:15px;
+    display:flex;align-items:center;gap:10px;list-style:none}
+  .l12 summary::-webkit-details-marker{display:none}
+  .l12 summary:after{content:"+";margin-left:auto;color:var(--muted);font-size:19px}
+  .l12[open] summary:after{content:"−"}
+  .l12 .body{padding:0 20px 22px;border-top:1px solid var(--line)}
+  .l12 .body svg{width:100%;height:auto;max-width:600px;display:block;margin:16px auto}
+  .bom{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
+  .bom th,.bom td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+  .bom th{color:var(--muted);font-weight:600;font-size:12px}
+  .bom code{font-family:ui-monospace,Consolas,monospace;background:var(--bg);padding:2px 5px;border-radius:4px}
+
+  .tips{margin-top:26px;background:var(--warn-soft);border:1px solid #f3d9a8;
+    border-radius:var(--radius);padding:16px 20px;font-size:13px;color:#7a5518}
+  .tips ol{margin:8px 0 0;padding-left:20px} .tips li{margin:5px 0}
+  footer{margin-top:34px;text-align:center;color:#98a2b3;font-size:12px}
+
+  @media(max-width:760px){
+    .notice{grid-template-columns:1fr}
+    .grid{grid-template-columns:1fr}
+    .progress{margin-left:0;width:100%}
+    .bar{flex:1;width:auto}
+    header h1{font-size:22px}
+  }
+  @media print{
+    body{background:#fff} .toolbar{position:static;backdrop-filter:none}
+    .btn,.progress,.l12 .body{display:none}
+    .grid{grid-template-columns:repeat(2,1fr)}
+    .pin,.note,.bus{box-shadow:none;break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>X2D-Screen 接线对照表</h1>
+    <p>2.4" ILI9341 触摸屏模块（14 针）↔ ESP32-S3 N16R8 · 点卡片打勾，进度自动保存</p>
+    <div class="meta">
+      <span class="chip">主控 <b>ESP32-S3 N16R8</b></span>
+      <span class="chip">屏 <b>ILI9341 320×240</b></span>
+      <span class="chip">触摸 <b>XPT2046 电阻</b></span>
+      <span class="chip">供电 <b>USB 5V</b></span>
+      <span class="chip">源 <b>platformio.ini</b></span>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <button class="btn primary" id="filterBtn">只看未接</button>
+    <button class="btn" id="copyBtn">复制清单</button>
+    <button class="btn" id="resetBtn">重置进度</button>
+    <button class="btn" id="printBtn">打印</button>
+    <div class="progress">
+      <span>已接</span>
+      <div class="bar"><i id="barFill"></i></div>
+      <span class="count" id="count">0 / 13</span>
+    </div>
+  </div>
+
+  <div class="notice">
+    <div class="note n-blue">
+      <h3><span class="dot"></span>三条 SPI 是共用的</h3>
+      <p>屏和触摸共用 <b>SCK / MOSI / MISO</b>。模块上 <b>T_CLK、T_DIN、T_DO</b> 三根针要分别并到同三个 GPIO，靠两个 CS 分时选中。</p>
+    </div>
+    <div class="note n-amber">
+      <h3><span class="dot"></span>两个片选绝不能同脚</h3>
+      <p><b>TFT_CS = GPIO10</b>、<b>TOUCH_CS = GPIO5</b>。同脚会两个器件抢总线，屏花、触摸乱跳。另外 <b>GPIO33~37 被 PSRAM 占用</b>，不能用。</p>
+    </div>
+    <div class="note n-red">
+      <h3><span class="dot"></span>背光别直连 GPIO4</h3>
+      <p>背光 60~80 mA，ESP32 单 IO 推荐持续 20 mA。当前 <b>LED 接 3V3</b>；要调光得加开关管，见下方 L12 方案。</p>
+    </div>
+  </div>
+
+  <div class="bus">
+    <h2>SPI 并联关系（最容易接错的地方）</h2>
+    <svg viewBox="0 0 660 150" role="img" xmlns="http://www.w3.org/2000/svg">
+      <title>SPI 共用示意</title>
+      <g font-family="system-ui,sans-serif" font-size="12" fill="#475467">
+        <rect x="10" y="20" width="120" height="34" rx="8" fill="#eaf1ff" stroke="#2f6fed" stroke-width="1"/>
+        <text x="70" y="41" text-anchor="middle" fill="#2f6fed" font-weight="600">GPIO12 · SCK</text>
+        <rect x="10" y="58" width="120" height="34" rx="8" fill="#eaf1ff" stroke="#2f6fed" stroke-width="1"/>
+        <text x="70" y="79" text-anchor="middle" fill="#2f6fed" font-weight="600">GPIO11 · MOSI</text>
+        <rect x="10" y="96" width="120" height="34" rx="8" fill="#eaf1ff" stroke="#2f6fed" stroke-width="1"/>
+        <text x="70" y="117" text-anchor="middle" fill="#2f6fed" font-weight="600">GPIO13 · MISO</text>
+        <path d="M130 37 H210 V37 M130 75 H210 V75 M130 113 H210 V113" fill="none" stroke="#98a2b3" stroke-width="1.5"/>
+        <rect x="210" y="20" width="150" height="110" rx="10" fill="#f6f7f9" stroke="#e4e7ec"/>
+        <text x="285" y="38" text-anchor="middle" font-weight="600" fill="#1b2230">屏 ILI9341</text>
+        <text x="285" y="61" text-anchor="middle">SCK</text>
+        <text x="285" y="85" text-anchor="middle">SDI (MOSI)</text>
+        <text x="285" y="109" text-anchor="middle">SDO (MISO)</text>
+        <path d="M360 75 H400" fill="none" stroke="#98a2b3" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <rect x="400" y="20" width="150" height="110" rx="10" fill="#f0ebff" stroke="#7a5cd6"/>
+        <text x="475" y="38" text-anchor="middle" font-weight="600" fill="#7a5cd6">触摸 XPT2046</text>
+        <text x="475" y="61" text-anchor="middle">T_CLK</text>
+        <text x="475" y="85" text-anchor="middle">T_DIN</text>
+        <text x="475" y="109" text-anchor="middle">T_DO</text>
+        <path d="M550 45 H580 V75 H600" fill="none" stroke="#7a5cd6" stroke-width="1.5"/>
+        <text x="600" y="72" font-size="11.5" fill="#7a5cd6">T_CS</text>
+        <text x="600" y="88" font-size="11.5" fill="#7a5cd6">GPIO5</text>
+      </g>
+    </svg>
+    <div class="legend">屏的 CS 是 GPIO10，触摸的 T_CS 是 GPIO5 —— 两条独立的片选线，别共用。</div>
+  </div>
+
+  <div class="section-title">模块针脚 → ESP32 GPIO（按模块 1~14 脚顺序）</div>
+  <div class="link-guide">
+    <b>⇄ 并联线速查</b> —— 卡片上带同色同号标记（①②③）的两根针脚，接到<b>同一个 GPIO 孔</b>。一根线要从两个模块脚各引一根，接到一起再进 ESP32，别漏接其中一根：
+    <div class="lg-row">
+      <span class="lg lg-1">① 07脚 SCK ⇄ 10脚 T_CLK → GPIO12</span>
+      <span class="lg lg-2">② 06脚 SDI ⇄ 12脚 T_DIN → GPIO11</span>
+      <span class="lg lg-3">③ 09脚 SDO ⇄ 13脚 T_DO → GPIO13</span>
+    </div>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <details class="l12">
+    <summary>L12 背光 PWM 改造（可选，要动烙铁）</summary>
+    <div class="body">
+      <p style="font-size:13px;color:#667085;margin:14px 0 0">GPIO4 只当开关信号，电流仍从 3V3 走。NPN + PMOS 是<b>逻辑正相</b>（GPIO 高 = 亮），跟固件里 <code>TFT_BACKLIGHT_ON=HIGH</code> 一致，宏不用改、开机不黑屏。</p>
+      <svg viewBox="0 0 600 200" role="img" xmlns="http://www.w3.org/2000/svg">
+        <title>背光 PWM 驱动电路</title>
+        <g font-family="system-ui,sans-serif" font-size="12" fill="#475467">
+          <text x="20" y="30" font-weight="600" fill="#1b2230">3V3</text>
+          <path d="M52 25 H520" fill="none" stroke="#d6552e" stroke-width="2"/>
+          <path d="M120 25 V70" fill="none" stroke="#d6552e" stroke-width="2"/>
+          <text x="128" y="60" font-size="11">10kΩ</text>
+          <rect x="150" y="80" width="90" height="56" rx="6" fill="#eaf1ff" stroke="#2f6fed"/>
+          <text x="195" y="100" text-anchor="middle" font-weight="600" fill="#2f6fed">AO3401</text>
+          <text x="195" y="118" text-anchor="middle" font-size="11">PMOS 高边</text>
+          <path d="M120 25 V108 H150" fill="none" stroke="#d6552e" stroke-width="2"/>
+          <path d="M240 108 H300" fill="none" stroke="#12a06a" stroke-width="2"/>
+          <text x="306" y="104" font-weight="600" fill="#12a06a">屏 LED</text>
+          <path d="M195 136 V165" fill="none" stroke="#7a5cd6" stroke-width="2"/>
+          <circle cx="195" cy="172" r="6" fill="#7a5cd6"/>
+          <text x="208" y="176" font-size="11" fill="#7a5cd6">G</text>
+          <text x="20" y="176" font-weight="600" fill="#7a5cd6">GPIO4</text>
+          <path d="M66 170 H120" fill="none" stroke="#7a5cd6" stroke-width="2"/>
+          <rect x="120" y="156" width="44" height="28" rx="4" fill="#fff" stroke="#98a2b3"/>
+          <text x="142" y="174" text-anchor="middle" font-size="11">1kΩ</text>
+          <rect x="300" y="150" width="90" height="40" rx="6" fill="#f0ebff" stroke="#7a5cd6"/>
+          <text x="345" y="175" text-anchor="middle" font-weight="600" fill="#7a5cd6">S8050</text>
+          <path d="M164 170 H195 V156" fill="none" stroke="#7a5cd6" stroke-width="2"/>
+          <path d="M345 190 V200 H195 V178" fill="none" stroke="#475467" stroke-width="2"/>
+          <text x="400" y="176" font-size="11">E → GND</text>
+        </g>
+      </svg>
+      <table class="bom">
+        <tr><th>元件</th><th>接法</th><th>作用</th></tr>
+        <tr><td>AO3401（PMOS）</td><td><code>S→3V3</code> <code>D→屏LED</code> <code>G→S8050 C</code></td><td>高边开关，扛 80mA</td></tr>
+        <tr><td>S8050（NPN）</td><td><code>B←1kΩ←GPIO4</code> <code>E→GND</code></td><td>电平转换，逻辑正相</td></tr>
+        <tr><td>10kΩ 电阻</td><td><code>3V3 → AO3401 G</code></td><td>默认关断，防误亮</td></tr>
+        <tr><td>1kΩ 电阻</td><td><code>GPIO4 → S8050 B</code></td><td>限流</td></tr>
+      </table>
+      <p style="font-size:12.5px;color:#667085;margin-top:14px">软件侧只要两行：<code>ledcAttach(TFT_BL, 20000, 8);</code> + <code>ledcWrite(TFT_BL, 255);</code>。20 kHz 是避免拍视频出频闪条纹。</p>
+    </div>
+  </details>
+
+  <div class="tips">
+    <b>接完按顺序自查</b>
+    <ol>
+      <li>先只接 3V3 和 GND，万用表量一下屏 VCC 对 GND 是否约 3.3V，再接信号线 —— 接反电源一步就把模块烧了。</li>
+      <li>杜邦线长于 10 cm 且花屏，把 <code>platformio.ini</code> 里 <code>SPI_FREQUENCY</code> 从 40000000 降到 27000000。</li>
+      <li>触摸没反应先查 T_CS（GPIO5），别急着改校准；校准值是存 NVS 的，不会因重新接线丢失。</li>
+      <li>改了任何 GPIO，记得同步改 <code>platformio.ini</code> 的 <code>-DTFT_*</code> / <code>-DTOUCH_CS</code>，否则屏不亮别怪线。</li>
+    </ol>
+  </div>
+
+  <footer>引脚来源：platformio.ini build_flags · docs/项目现状与开发计划.md §1.3 · docs/项目设计文档.md §2.1</footer>
+</div>
+
+<script>
+const PINS = [
+  {no:1,  name:'VCC',        desc:'屏逻辑供电',        gpio:'3V3',    tag:'power'},
+  {no:2,  name:'GND',        desc:'与 ESP32 共地',      gpio:'GND',    tag:'gnd'},
+  {no:3,  name:'CS',         desc:'TFT_CS · 显示片选',  gpio:'GPIO10', tag:'ctrl'},
+  {no:4,  name:'RESET',      desc:'TFT_RST · 复位',     gpio:'GPIO14', tag:'ctrl'},
+  {no:5,  name:'DC / RS',    desc:'TFT_DC · 命令/数据', gpio:'GPIO9',  tag:'ctrl'},
+  {no:6,  name:'SDI (MOSI)', desc:'TFT_MOSI · ⇄并 12脚', gpio:'GPIO11', tag:'ctrl',  link:2},
+  {no:7,  name:'SCK',        desc:'TFT_SCLK · ⇄并 10脚', gpio:'GPIO12', tag:'ctrl',  link:1},
+  {no:8,  name:'LED',        desc:'背光 · 当前直连 3V3', gpio:'3V3',   tag:'power'},
+  {no:9,  name:'SDO (MISO)', desc:'TFT_MISO · ⇄并 13脚', gpio:'GPIO13', tag:'ctrl',  link:3},
+  {no:10, name:'T_CLK',      desc:'⇄并 07脚 SCK',        gpio:'GPIO12', tag:'touch', link:1},
+  {no:11, name:'T_CS',       desc:'TOUCH_CS · 独立片选', gpio:'GPIO5',  tag:'warn'},
+  {no:12, name:'T_DIN',      desc:'⇄并 06脚 MOSI',       gpio:'GPIO11', tag:'touch', link:2},
+  {no:13, name:'T_DO',       desc:'⇄并 09脚 MISO',       gpio:'GPIO13', tag:'touch', link:3},
+  {no:14, name:'T_IRQ',      desc:'中断脚 · 不接',      gpio:'不接',   tag:'none'}
+];
+const KEY='x2d-wiring-v1';
+let done = new Set();
+let onlyTodo = false;
+try { const s = JSON.parse(localStorage.getItem(KEY)||'[]'); done = new Set(s.filter(n => PINS.some(p=>p.no===n))); } catch(e){}
+
+const grid = document.getElementById('grid');
+function render(){
+  grid.innerHTML = PINS.map(p=>`
+    <div class="pin tag-${p.tag} ${done.has(p.no)?'done':''} ${onlyTodo&&done.has(p.no)?'hide':''}"
+         data-no="${p.no}" role="button" tabindex="0" aria-pressed="${done.has(p.no)}">
+      <div class="no">${String(p.no).padStart(2,'0')}</div>
+      <div><div class="nm">${p.name}${p.link?`<span class="lnk lnk-${p.link}">⇄并联${['','①','②','③'][p.link]}</span>`:''}</div><div class="ds">${p.desc}</div></div>
+      <div class="to"><span class="wire"></span><span class="gpio">${p.gpio}</span></div>
+      <div class="ck">✓</div>
+    </div>`).join('');
+  const need = PINS.filter(p=>p.tag!=='none').length;
+  const n = PINS.filter(p=>p.tag!=='none'&&done.has(p.no)).length;
+  document.getElementById('count').textContent = `${n} / ${need}`;
+  document.getElementById('barFill').style.width = (n/need*100)+'%';
+}
+function toggle(no){
+  done.has(no) ? done.delete(no) : done.add(no);
+  localStorage.setItem(KEY, JSON.stringify([...done]));
+  render();
+}
+grid.addEventListener('click', e=>{
+  const el = e.target.closest('.pin'); if(el) toggle(Number(el.dataset.no));
+});
+grid.addEventListener('keydown', e=>{
+  if(e.key!=='Enter'&&e.key!==' ') return;
+  const el = e.target.closest('.pin'); if(el){ e.preventDefault(); toggle(Number(el.dataset.no)); }
+});
+document.getElementById('filterBtn').onclick = e=>{
+  onlyTodo = !onlyTodo;
+  e.target.textContent = onlyTodo ? '显示全部' : '只看未接';
+  e.target.classList.toggle('primary', onlyTodo);
+  render();
+};
+document.getElementById('resetBtn').onclick = ()=>{
+  if(!confirm('清空所有打勾记录？')) return;
+  done.clear(); localStorage.removeItem(KEY); render();
+};
+document.getElementById('printBtn').onclick = ()=>window.print();
+document.getElementById('copyBtn').onclick = async e=>{
+  const lines = ['模块针脚 | 名称 | ESP32 GPIO | 说明',
+    ...PINS.map(p=>`${p.no} | ${p.name} | ${p.gpio} | ${p.desc}`)];
+  const text = lines.join('\n');
+  try { await navigator.clipboard.writeText(text); e.target.textContent='已复制'; }
+  catch(err){ const t=document.createElement('textarea'); t.value=text; document.body.appendChild(t);
+    t.select(); document.execCommand('copy'); t.remove(); e.target.textContent='已复制'; }
+  setTimeout(()=>e.target.textContent='复制清单', 1600);
+};
+render();
+</script>
+</body>
+</html>

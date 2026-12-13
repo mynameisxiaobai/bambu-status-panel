@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>拓竹 X2D 监控屏 · 效果图 v3（大字版）</title>
+<style>
+  :root{
+    --page:#0d1014; --panel:#161b22; --line:#252c36;
+    --fg:#e8edf4; --dim:#8b95a5; --accent:#4a9eff;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:28px 20px 60px; background:var(--page); color:var(--fg);
+    font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+    display:flex; flex-direction:column; align-items:center; gap:18px;
+  }
+  h1{font-size:17px; font-weight:600; margin:0; letter-spacing:.3px}
+  h1 span{color:var(--dim); font-weight:400; font-size:13px; margin-left:8px}
+  .bezel{
+    padding:14px; border-radius:14px; background:linear-gradient(160deg,#22272f,#12161c);
+    box-shadow:0 22px 60px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  canvas{display:block; border-radius:4px}
+  .tabs{display:flex; gap:6px; flex-wrap:wrap; justify-content:center}
+  button{
+    padding:7px 15px; border-radius:7px; border:1px solid var(--line);
+    background:var(--panel); color:var(--dim); font-size:13px; cursor:pointer;
+    font-family:inherit; transition:.15s;
+  }
+  button:hover{border-color:#3d4a5c; color:var(--fg)}
+  button.on{background:#1b3a5c; border-color:var(--accent); color:#cfe5ff}
+  .note{
+    max-width:720px; font-size:12.5px; line-height:1.85; color:var(--dim);
+    border-top:1px solid var(--line); padding-top:16px; margin-top:6px;
+  }
+  .note b{color:#b9c4d4; font-weight:600}
+  .note code{background:#1d232c; padding:1px 5px; border-radius:3px; color:#9fc7f5; font-size:11.5px}
+  .swatches{display:flex; gap:10px; margin-top:10px; flex-wrap:wrap}
+  .sw{display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--dim)}
+  .sw i{width:16px; height:16px; border-radius:4px; border:1px solid #2d3540; display:block}
+</style>
+</head>
+<body>
+
+<h1>拓竹 X2D 监控屏 · 界面效果图 v3<span>320×240 实像素 · 中文 20px · 背景非纯黑</span></h1>
+
+<div class="bezel"><canvas id="scr" width="960" height="720"></canvas></div>
+
+<div class="tabs" id="tabs"></div>
+
+<div class="note">
+  <b>这一版改了什么</b>：中文字号 16 → <b>20px</b>（屏上 2.45mm → 3.06mm），大时间 44px，温度数值 24px。
+  背景从 <code>#0B0E12</code>（近黑）提到 <code>#15191F</code>，卡片 <code>#1E242D</code>，副文字 <code>#9CA8B8</code>（对比度 6.3 → 7.5:1）。<br>
+  <b>代价</b>：一行只能放 16 个中文字，状态栏说明必须精简（原来能写"由你暂停"，现在只能说"点继续恢复"）。
+  <div class="swatches">
+    <span class="sw"><i style="background:#EEF2F7"></i>bg #EEF2F7</span>
+    <span class="sw"><i style="background:#FFFFFF"></i>card #FFFFFF</span>
+    <span class="sw"><i style="background:#D5DCE5"></i>line #D5DCE5</span>
+    <span class="sw"><i style="background:#7B8794"></i>dim #7B8794</span>
+    <span class="sw"><i style="background:#1F2933"></i>fg #1F2933</span>
+  </div>
+</div>
+
+<script>
+const CW = 320, CH = 240, Z = 3;
+const cv  = document.getElementById('scr');
+const ctx = cv.getContext('2d');
+ctx.scale(Z, Z);
+
+// ---------------- 配色（v4：浅色主题，按用户效果图） ----------------
+const C = {
+  bg:'#EEF2F7', card:'#FFFFFF', line:'#D5DCE5',
+  fg:'#1F2933', dim:'#7B8794',
+  green:'#22C55E', blue:'#3B82F6', red:'#EF4444',
+  orange:'#F59E0B', dgreen:'#16A34A', track:'#C8D1DC'
+};
+// RGB 混合（模拟固件的 mix565）：按钮浅底 = 白卡里掺一点强调色
+function mix(a,b,wa){ const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+  const [ar,ag,ab]=p(a),[br,bg,bb]=p(b),k=wa/255;
+  const hx=v=>Math.round(v).toString(16).padStart(2,'0');
+  return '#'+hx(ar*k+br*(1-k))+hx(ag*k+bg*(1-k))+hx(ab*k+bb*(1-k)); }
+
+// 字号表：中文 20px 是这一版的核心改动
+const F = {
+  cn : '20px "Microsoft YaHei","PingFang SC",sans-serif',
+  cnS: '13px "Microsoft YaHei","PingFang SC",sans-serif',
+  num: '48px Arial, Helvetica, sans-serif',   // 环心百分比
+  big: '44px Arial, Helvetica, sans-serif',   // 右侧大时间
+  numS:'22px Arial, sans-serif'               // 温度数值
+};
+
+// ---------------- 基础绘制 ----------------
+function rect(x,y,w,h,c){ ctx.fillStyle=c; ctx.fillRect(x,y,w,h); }
+function rrect(x,y,w,h,r,c,stroke){
+  ctx.beginPath();
+  if(ctx.roundRect) ctx.roundRect(x,y,w,h,r); else ctx.rect(x,y,w,h);
+  if(stroke){ ctx.strokeStyle=c; ctx.lineWidth=1; ctx.stroke(); }
+  else { ctx.fillStyle=c; ctx.fill(); }
+}
+function text(s,x,y,c,font){
+  ctx.font=font||F.cn; ctx.fillStyle=c; ctx.textBaseline='top'; ctx.textAlign='left';
+  ctx.fillText(s,x,y);
+}
+function textR(s,rx,y,c,font){
+  ctx.font=font||F.cn; ctx.fillStyle=c; ctx.textBaseline='top'; ctx.textAlign='right';
+  ctx.fillText(s,rx,y); ctx.textAlign='left';
+}
+function textC(s,cx,cy,c,font){
+  ctx.font=font||F.cn; ctx.fillStyle=c; ctx.textBaseline='middle'; ctx.textAlign='center';
+  ctx.fillText(s,cx,cy); ctx.textAlign='left'; ctx.textBaseline='top';
+}
+function circle(x,y,r,c){ ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2); ctx.fillStyle=c; ctx.fill(); }
+function line(x1,y1,x2,y2,c,w){ ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.strokeStyle=c; ctx.lineWidth=w||1; ctx.stroke(); }
+
+// 大时间：模拟 Font6（数字宽 34、冒号 20，48px 时；这里按 44px 等比缩）
+function bigTimeC(cx,y,str,col,size){
+  const f = size||44, k = f/48;
+  const wn = Math.round(34*k), wc = Math.round(20*k);
+  let w = 0;
+  for(const ch of str) w += (ch===':'||ch==='.'||ch==='-') ? wc : wn;
+  let x = cx - w/2;
+  ctx.font = f+'px Arial, Helvetica, sans-serif';
+  ctx.fillStyle = col; ctx.textBaseline='top'; ctx.textAlign='left';
+  for(const ch of str){
+    ctx.fillText(ch,x,y);
+    x += (ch===':'||ch==='.'||ch==='-') ? wc : wn;
+  }
+}
+
+// ---------------- 状态栏（28px 高） ----------------
+function drawStatus(s){
+  rect(0,0,320,28,C.card);
+  circle(15,14,5,s.col);
+  ctx.font = F.cn;
+  let x = 28;
+  text(s.word, x, 5, s.online ? C.fg : C.dim);
+  x += ctx.measureText(s.word).width + 5;
+  if(s.note){
+    text('·', x, 5, C.line);
+    text(s.note, x+12, 5, s.col);
+  }
+  // 信号格：4 格，贴右边
+  for(let i=0;i<4;i++){
+    const h = 5 + i*3.5, bx = 320-30 + i*6;
+    rect(bx, 22-h, 4, h, (s.online && i<s.wifi) ? C.green : C.line);
+  }
+  line(0,27,320,27,C.line,1);
+}
+
+// 按宽度截断（模拟固件 drawClipped：超出就砍尾巴加 …）
+function clipText(s,x,y,maxW,c,font){
+  ctx.font = font||F.cn;
+  let t = s;
+  while(t.length > 1 && ctx.measureText(t).width > maxW) t = t.slice(0,-1);
+  if(t !== s) t = t.slice(0,-2) + '…';
+  text(t, x, y, c, font);
+}
+
+// ---------------- 文件名行（26px 高） ----------------
+function drawFileRow(s){
+  rect(0,28,320,26,C.bg);
+  const job = s.phase !== 'idle';
+  const matW = (job && s.mat) ? 62 : 0;          // 右侧耗材区预留
+  let name = job ? s.file : '无进行中的任务';
+  clipText(name, 10, 31, 320 - 10 - matW - 10, job ? C.fg : C.dim);
+  if(job && s.mat){
+    const tw = s.mat.name.length * 11;
+    textR(s.mat.name, 310, 31, C.dim);
+    rrect(310 - tw - 16, 34, 11, 11, 2, s.mat.color);
+  }
+}
+
+// ---------------- 进度环（左） ----------------
+function drawRing(s){
+  const cx=58, cy=100, r=45, ir=36;
+  // 轨道
+  ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.arc(cx,cy,ir,0,Math.PI*2,true);
+  ctx.fillStyle = C.track; ctx.fill();
+  // 进度弧
+  if(s.pct > 0){
+    const a0 = -Math.PI/2, a1 = a0 + Math.PI*2*Math.min(s.pct,100)/100;
+    ctx.beginPath(); ctx.arc(cx,cy,r,a0,a1,false); ctx.arc(cx,cy,ir,a1,a0,true);
+    ctx.closePath(); ctx.fillStyle = s.col; ctx.fill();
+  }
+  circle(cx,cy,ir-2,C.bg);
+
+  if(s.phase === 'finish'){
+    ctx.strokeStyle = s.col; ctx.lineWidth = 5; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(cx-15,cy+1); ctx.lineTo(cx-4,cy+13); ctx.lineTo(cx+17,cy-14); ctx.stroke();
+  } else if(s.phase === 'failed'){
+    ctx.strokeStyle = s.col; ctx.lineWidth = 5; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(cx-14,cy-14); ctx.lineTo(cx+14,cy+14);
+    ctx.moveTo(cx-14,cy+14); ctx.lineTo(cx+14,cy-14); ctx.stroke();
+  } else if(s.phase === 'running' || s.phase === 'prepare' || s.phase === 'pause'){
+    textC(String(s.pct), cx, cy, s.phase==='pause' ? C.blue : C.fg, F.num);
+  } else {
+    textC(s.wordShort || s.word.slice(0,2), cx, cy, C.dim);
+  }
+
+  // 末端游标
+  if(s.pct > 0 && s.pct < 100){
+    const th = (180 - Math.min(s.pct,100)*3.6) * Math.PI/180;
+    const rr = (r+ir)/2;
+    circle(cx + Math.sin(th)*rr, cy + Math.cos(th)*rr, 3.5, s.col);
+  }
+}
+
+// ---------------- 右侧时间区 ----------------
+// 右侧：标签和大时间**同一行**，为了把纵向空间让给温度区
+function drawRight(s){
+  const X = 116, R = 312;
+  ctx.font = F.cn;
+  const lw = ctx.measureText(s.rightLabel).width;    // 标签宽度实测，避免"上一任务"压到数字
+  text(s.rightLabel, X, 78, C.dim);                  // 20px 垂直居中于 48px 数字
+  const x0 = X + lw + 12;
+  bigTimeC(x0 + (R - x0)/2, 73, s.big, s.phase==='idle' ? C.dim : C.fg, 48);
+
+  // 进度条已删：环里已有百分比，右栏纵向空间让给大字（标签/大时间下移居中）
+
+  // 完成 / 失败：大时间已经是"用时/已用"，下面这行只说层数，别重复
+  if(s.phase === 'finish' || s.phase === 'failed'){
+    text('层数', X, 126, C.dim);
+    textR(s.layer + '/' + s.layers, R, 126, C.fg);
+  } else if(s.phase === 'idle'){
+    text('等待新任务', X, 126, C.dim);
+  } else {
+    text('已用 ' + s.elapsedText, X, 126, C.dim);
+    textR(s.layer + '/' + s.layers, R, 126, C.fg);
+  }
+}
+
+// ---------------- 温度排（4 格，y=164） ----------------
+function drawTemps(s){
+  const w=72, g=6, x0=8, y=148, h=54;
+  const items = [
+    ['喷1', s.noz[0], s.nozTgt[0]],
+    ['喷2', s.noz[1], s.nozTgt[1]],
+    ['热床', s.bed, s.bedTgt],
+    ['腔温', s.ch, null]
+  ];
+  items.forEach((it,i)=>{
+    const x = x0 + i*(w+g);
+    rrect(x,y,w,h,8,C.card);
+    rrect(x,y,w,h,8,C.line,true);
+    text(it[0], x+7, y+5, C.dim);
+    let vc = C.fg, val = it[1];
+    if(it[2] === null){ if(val<0) vc = C.dim; }
+    else if(it[2] < 26) vc = C.dim;
+    else if(it[1] < it[2]-3) vc = C.orange;
+    const vs = F.numS;                            // 24px，比标签大一档
+    if(val < 0) text('--', x+7, y+27, C.dim, vs);
+    else text(String(Math.round(val)), x+7, y+27, vc, vs);
+  });
+}
+
+// ---------------- 按钮（3 个，y=208） ----------------
+function drawButtons(s){
+  const y=208,h=30,w=96,x0=8,g=8;
+  rect(0,y,320,h+2,C.bg);
+  const put=(slot,label,col,fill)=>{
+    const x = x0 + slot*(w+g);
+    if(fill){ rrect(x,y,w,h,8,col); textC(label, x+w/2, y+h/2, C.card); return; }
+    // 浅彩底 + 彩字 + 淡描边
+    rrect(x,y,w,h,8,mix(col,C.card,46));
+    rrect(x,y,w,h,8,mix(col,C.card,150),true);
+    textC(label, x+w/2, y+h/2, col);
+  };
+  if(s.phase==='running'){ put(0,'暂停',C.blue); put(1,'停止',C.red); put(2,'耗材',C.dim); }
+  else if(s.phase==='pause'){ put(0,'继续',C.green); put(1,'停止',C.red); put(2,'耗材',C.dim); }
+  else if(s.phase==='prepare'){ put(1,'停止',C.red); put(2,'耗材',C.dim); }
+  else if(s.phase==='failed'){ put(0,'清除',C.orange); }
+  else if(s.phase==='idle'){ put(2,'耗材',C.dim); }
+}
+
+// ---------------- 底部单行条（完成 / 失败） ----------------
+function drawBottomLine(s){
+  const y=208,h=30;
+  const col = s.phase==='failed' ? C.red : C.green;
+  rrect(8,y,304,h,8,C.card);
+  rrect(8,y,304,h,8,C.line,true);
+  circle(24,y+15,5,col);
+  const msg = s.phase==='failed' ? '打印失败 · 长按看告警' : '完成 · 可取出模型';
+  text(msg, 38, y+6, col);
+}
+
+// ---------------- 主状态页 ----------------
+function render(s){
+  rect(0,0,320,240,C.bg);
+  drawStatus(s);
+  drawFileRow(s);
+  drawRing(s);
+  drawRight(s);
+  drawTemps(s);
+  if(s.phase==='finish' || s.phase==='failed') drawBottomLine(s);
+  else drawButtons(s);
+}
+
+// ---------------- AMS 页（8 槽，字号同步放大） ----------------
+const AMS = [
+  {present:true,  type:'PLA',  color:'#F2A03D', remain:92, active:true},
+  {present:true,  type:'PLA',  color:'#E8EDF5', remain:78},
+  {present:true,  type:'PETG', color:'#D9433F', remain:45},
+  {present:true,  type:'ABS',  color:'#3E6FD9', remain:12},
+  {present:true,  type:'PLA',  color:'#7A8494', remain:88},
+  {present:false, type:'',     color:'#000',    remain:0},
+  {present:true,  type:'TPU',  color:'#2ED47E', remain:61},
+  {present:false, type:'',     color:'#000',    remain:0}
+];
+
+function renderAms(){
+  rect(0,0,320,240,C.bg);
+  drawStatus({word:'AMS', online:true, wifi:4, col:'#6FB4FF', note:'4 槽有料'});
+
+  const cw=74, ch=80, gap=4;
+  for(let i=0;i<8;i++){
+    const col=i%4, row=(i/4)|0;
+    const x = 6 + col*(cw+gap);
+    const y = 32 + row*(ch+gap);
+    const a = AMS[i];
+
+    rrect(x,y,cw,ch,8,C.card);
+    // 当前槽位（tray_now）加亮边，这是 v3 新增：一眼看出正在用哪卷
+    rrect(x,y,cw,ch,8, a.active ? C.blue : C.line, true);
+
+    text(String(i+1), x+6, y+2, a.active ? C.blue : C.dim, F.cnS);
+
+    if(!a.present){
+      text('空槽', x+6, y+30, C.dim);
+      continue;
+    }
+    rrect(x+6, y+17, cw-12, 20, 6, a.color);
+    rrect(x+6, y+17, cw-12, 20, 6, C.line, true);
+    text(a.type, x+6, y+38, C.fg);
+    text(a.remain + '%', x+6, y+60, C.dim, F.cnS);
+  }
+
+  line(0,202,320,202,C.line,1);
+  text('点击任意处返回', 100, 208, C.dim);   // 6 字 × 20px = 120，居中 x=100
+}
+
+// ---------------- 状态数据 ----------------
+const STATES = {
+  running:{
+    phase:'running', word:'打印中', online:true, wifi:4, col:'#2ED47E',
+    note:'2h15m', file:'Benchy_0.2mm_PLA.gcode', mat:{name:'PLA',color:'#F2A03D'},
+    pct:63, rightLabel:'剩余', big:'1:27', elapsedText:'1:12', layer:38, layers:60,
+    noz:[220,218], nozTgt:[220,220], bed:60, bedTgt:60, ch:34
+  },
+  pause:{
+    phase:'pause', word:'已暂停', online:true, wifi:4, col:'#6FB4FF',
+    note:'点继续恢复', file:'Benchy_0.2mm_PLA.gcode', mat:{name:'PLA',color:'#F2A03D'},
+    pct:51, rightLabel:'剩余', big:'2:15', elapsedText:'2:24', layer:31, layers:60,
+    noz:[37,37], nozTgt:[220,220], bed:40, bedTgt:60, ch:29
+  },
+  prepare:{
+    phase:'prepare', word:'预热中', online:true, wifi:4, col:'#FFB454',
+    note:'正在升温', file:'Benchy_0.2mm_PLA.gcode', mat:{name:'PLA',color:'#F2A03D'},
+    pct:8, rightLabel:'预计', big:'3:05', elapsedText:'0:04', layer:0, layers:60,
+    noz:[142,140], nozTgt:[220,220], bed:52, bedTgt:60, ch:31
+  },
+  finish:{
+    phase:'finish', word:'已完成', online:true, wifi:4, col:'#2ED47E',
+    note:'', file:'Benchy_0.2mm_PLA.gcode', mat:{name:'PLA',color:'#F2A03D'},
+    pct:100, rightLabel:'用时', big:'2:36', elapsedText:'2:36', layer:60, layers:60,
+    noz:[38,37], nozTgt:[0,0], bed:34, bedTgt:0, ch:28
+  },
+  failed:{
+    phase:'failed', word:'失败', online:true, wifi:4, col:'#FF7B7B',
+    note:'', file:'Benchy_0.2mm_PLA.gcode', mat:{name:'PLA',color:'#F2A03D'},
+    pct:51, rightLabel:'已用', big:'2:24', elapsedText:'2:24', layer:31, layers:60,
+    noz:[32,32], nozTgt:[0,0], bed:33, bedTgt:0, ch:28
+  },
+  idle:{
+    phase:'idle', word:'空闲', online:true, wifi:4, col:'#8A94A6',
+    note:'', file:'', mat:null,
+    pct:0, rightLabel:'上次', big:'2:36', elapsedText:'', layer:0, layers:0,
+    noz:[30,30], nozTgt:[0,0], bed:28, bedTgt:0, ch:27
+  }
+};
+
+// ---------------- 交互 ----------------
+let cur = 'running', page = 'main';
+const tabs = document.getElementById('tabs');
+
+// 支持 ?s=failed&p=ams 直接定位，便于截图自检
+const qs = new URLSearchParams(location.search);
+if(STATES[qs.get('s')]) cur = qs.get('s');
+if(qs.get('p') === 'ams') page = 'ams';
+
+function rebuildTabs(){
+  tabs.innerHTML = '';
+  const defs = [
+    ['running','打印中'],['pause','暂停'],['prepare','预热'],
+    ['finish','完成'],['failed','失败'],['idle','空闲'],
+    ['ams','耗材页']
+  ];
+  defs.forEach(([k,label])=>{
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.onclick = ()=>{ if(k==='ams'){ page='ams'; } else { page='main'; cur=k; } rebuildTabs(); draw(); };
+    if((k==='ams' && page==='ams') || (page==='main' && cur===k)) b.className='on';
+    tabs.appendChild(b);
+  });
+}
+
+function draw(){
+  if(page==='ams') renderAms();
+  else render(STATES[cur]);
+}
+
+rebuildTabs();
+draw();
+</script>
+</body>
+</html>
